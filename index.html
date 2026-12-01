@@ -80,7 +80,7 @@ select{width:100%;background:var(--page);color:var(--fg);border:1px solid var(--
 <label>גודל <input type="range" id="fs" min="20" max="46" value="28"></label>
 <button class="sec" id="nx" hidden>◂ הבא</button><button class="sec" id="pv" hidden>הקודם ▸</button>
 <span class="sp"></span>
-<button class="sec" id="ren" hidden>ערוך ספר</button><button class="sec" id="edit" hidden>ערוך פרק</button>
+<button class="sec" id="exp" hidden>ייצוא ספרים לאתר</button><button class="sec" id="ren" hidden>ערוך ספר</button><button class="sec" id="edit" hidden>ערוך פרק</button>
 <button class="sec" id="copy">העתק</button>
 <button class="sec" id="del" hidden>מחק פרק</button>
 </div>
@@ -96,8 +96,9 @@ const SAMPLE=[{id:1,title:'דוגמה: בראשית א',text:'בראשית בר�
 let ub=[],editing=null,tb=0,tc=0,TD=null,armed=null,ed=false;
 const KEY3='maqra-books-v3';
 try{ub=JSON.parse(localStorage.getItem(KEY3)||'null')}catch(e){ub=null}
+const hasLocal=!!ub;
 if(!ub){let old=null;try{old=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-  const ch=(old||SAMPLE).map(x=>({id:x.id,title:x.title,text:x.text}));
+  const ch=(old||[]).map(x=>({id:x.id,title:x.title,text:x.text}));
   ub=ch.length?[{id:1,name:'הוספות שלי',ch}]:[]}
 const $=id=>document.getElementById(id);
 const persist=()=>{try{localStorage.setItem(KEY3,JSON.stringify(ub))}catch(e){}};
@@ -145,6 +146,7 @@ async function loadT(){
   const b=atob($('tdata').textContent.trim()),u=Uint8Array.from(b,c=>c.charCodeAt(0));
   const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
   TD=JSON.parse(await new Response(s).text());
+  if(!hasLocal){try{const r=await fetch('books.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j))ub=j}}catch(e){}}
   try{const p=JSON.parse(localStorage.getItem('maqra-pos')||'null');if(p&&p.b<N+ub.length&&p.c<chN(p.b)){tb=p.b;tc=p.c}}catch(e){}
   fillBk();fillCh();render();
 }
@@ -179,7 +181,7 @@ function render(){
   $('editor').hidden=!editing;
   $('view').hidden=!!editing;
   if(!TD){$('reader').innerHTML='<p class="empty">טוען את התנ״ך…</p>';return}
-  ['edit','del','ren'].forEach(i=>$(i).hidden=!t||!ed);
+  ['edit','del','ren'].forEach(i=>$(i).hidden=!t||!ed);$('exp').hidden=!ed;
   if(!u){renderT();return}
   savePos();
   if(!t){$('reader').innerHTML='<p class="empty">הספר ריק.</p>';return}
@@ -246,6 +248,12 @@ $('fs').oninput=e=>$('reader').style.setProperty('--fs',e.target.value+'px');
 $('bk').onchange=e=>{tb=+e.target.value;tc=0;editing=null;fillCh();render()};
 $('ch').onchange=e=>{tc=+e.target.value;editing=null;render()};
 $('nx').onclick=()=>go(1);$('pv').onclick=()=>go(-1);
+$('exp').onclick=()=>{
+  const s=JSON.stringify(ub,null,1);
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download='books.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  try{navigator.clipboard.writeText(s)}catch(e){}
+  $('exp').textContent='books.json הורד';setTimeout(()=>$('exp').textContent='ייצוא ספרים לאתר',2500);
+};
 let clk=0,ct;
 document.querySelector('h1').onclick=()=>{
   clk++;clearTimeout(ct);ct=setTimeout(()=>clk=0,1500);
