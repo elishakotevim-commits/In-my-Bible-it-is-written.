@@ -362,18 +362,19 @@ $('pok').onclick=()=>pwdOk&&pwdOk();
 $('pno').onclick=()=>{$('pwd').hidden=true};
 $('pi').onkeydown=$('pi2').onkeydown=e=>{if(e.key==='Enter')$('pok').click();if(e.key==='Escape')$('pno').click()};
 let ghc=null;try{ghc=JSON.parse(localStorage.getItem('maqra-gh')||'null')}catch(e){}
+async function ghErr(r){let m='';try{m=(await r.json()).message||''}catch(e){}return r.status+(m?' '+m:'')}
 async function pushBooks(){
   const H={Authorization:'Bearer '+ghc.t,Accept:'application/vnd.github+json'},url='https://api.github.com/repos/'+ghc.r+'/contents/books.json';
   let sha;const g=await fetch(url,{headers:H});
-  if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status);
+  if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(await ghErr(g));
   const body=JSON.stringify({books:ub,pw:myPw||pubPw||null},null,1);let bin='';new TextEncoder().encode(body).forEach(c=>bin+=String.fromCharCode(c));
   const r=await fetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'עדכון ספרים',content:btoa(bin),sha})});
-  if(!r.ok)throw new Error(r.status);
+  if(!r.ok)throw new Error(await ghErr(r));
 }
 async function doPub(){
   const b=$('pub'),lab='פרסם עכשיו';b.disabled=true;b.textContent='מפרסם…';
   try{await pushBooks();b.textContent='פורסם ✓ יופיע תוך דקה או שתיים'}
-  catch(e){const c=String(e.message);b.textContent=c==='401'||c==='403'||c==='404'?'שגיאה '+c+': בדקו Token ושם מאגר':'הפרסום נכשל';if(c==='401'||c==='403'||c==='404')ghc=null}
+  catch(e){const c=String(e.message),auth=/^(401|403|404)/.test(c);b.textContent=/^\d{3}/.test(c)?'שגיאה '+c.slice(0,90)+(auth?' — בדקו Token ושם מאגר':''):'לא הצלחתי להתחבר ל־GitHub ('+c.slice(0,40)+')';if(auth)ghc=null;setTimeout(()=>{b.textContent=lab;b.disabled=false},12000);return}
   setTimeout(()=>{b.textContent=lab;b.disabled=false},4000);
 }
 $('pub').onclick=()=>{
