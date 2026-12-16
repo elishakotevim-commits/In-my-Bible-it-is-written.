@@ -382,7 +382,7 @@ $('pub').onclick=()=>{
   $('ghr').value=(ghc&&ghc.r)||'';$('ght').value='';$('ghe').textContent='';$('gh').hidden=false;$('ghr').focus();
 };
 $('ghok').onclick=()=>{
-  const r=$('ghr').value.trim(),t=$('ght').value.trim();
+  const r=$('ghr').value.replace(/[^\w.\/-]/g,''),t=$('ght').value.replace(/[^\w]/g,'');
   if(!/^[\w.-]+\/[\w.-]+$/.test(r)){$('ghe').textContent='כתבו בצורה: שם-משתמש/שם-המאגר';return}
   if(!t){$('ghe').textContent='חסר Token';return}
   ghc={r,t};try{localStorage.setItem('maqra-gh',JSON.stringify(ghc))}catch(e){}
